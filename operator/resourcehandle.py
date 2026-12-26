@@ -587,8 +587,11 @@ class ResourceHandle(KopfObject):
         if Poolboy.operator_mode_all_in_one:
             async with cls.class_lock:
                 for resource_handle in ResourceHandle.unbound_instances.values():
-                    if resource_handle.resource_pool_name == resource_pool.name \
-                    and resource_handle.resource_pool_namespace == resource_pool.namespace:
+                    if (
+                        resource_handle.resource_pool_name == resource_pool.name and
+                        resource_handle.resource_pool_namespace == resource_pool.namespace and
+                        resource_handle.deletion_timestamp is None
+                    ):
                         resource_handles.append(resource_handle)
                 return resource_handles
 
@@ -1193,6 +1196,10 @@ class ResourceHandle(KopfObject):
                 await self.json_patch(patch)
             except K8sApiException as exception:
                 pass
+
+    async def delete(self) -> None:
+        self.__unregister()
+        await super().delete()
 
     async def get_resource_claim(self, not_found_okay: bool) -> ResourceClaimT|None:
         if not self.is_bound:

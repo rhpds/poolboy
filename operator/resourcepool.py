@@ -216,7 +216,11 @@ class ResourcePool(KopfObject):
             ready_resource_handles = []
             resource_handles_for_status = []
             for resource_handle in resource_handles:
-                if self.delete_unhealthy_resource_handles and resource_handle.is_healthy == False:
+                if (
+                    self.delete_unhealthy_resource_handles and
+                    resource_handle.is_healthy == False and
+                    resource_handle.is_deleting != True
+                ):
                     logger.info(f"Deleting {resource_handle} in {self} due to failed health check")
                     await resource_handle.delete()
                     if resource_handle.resource_pool_scaling_name is not None:
