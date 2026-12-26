@@ -74,7 +74,6 @@ spec:
                       Ex: "3d" for 3 days.
                       This value may be a template string.
                     type: string
-                    pattern: ^([0-9]+[smhd])+$
                   maximum:
                     description: >-
                       Maximum lifespan which may be requested in the ResourceClaim relative to the creation timestamp of the ResourceClaim.
@@ -82,7 +81,6 @@ spec:
                       Ex: "3d" for 3 days.
                       This value may be a template string.
                     type: string
-                    pattern: ^([0-9]+[smhd])+$
                   relativeMaximum:
                     description: >-
                       Maximum lifespan which may be requested in the ResourceClaim relative to the present datetime.
@@ -90,7 +88,6 @@ spec:
                       Ex: "3d" for 3 days.
                       This value may be a template string.
                     type: string
-                    pattern: ^([0-9]+[smhd])+$
                   unclaimed:
                     description: >-
                       Lifespan applied to ResourceHandles in the pool to allow for replacement of unused resources.
