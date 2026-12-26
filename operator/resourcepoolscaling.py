@@ -32,10 +32,10 @@ class ResourcePoolScaling(KopfObject):
         return None
 
     @property
-    def at_datetime(self) -> datetime:
-        if 'at' in self.spec:
-            return datetime.strptime(self.spec['at'], '%Y-%m-%dT%H:%M:%S%z')
-        return datetime.now(timezone.utc)
+    def at_datetime(self) -> datetime|None:
+        if 'at' not in self.spec:
+            return None
+        return datetime.strptime(self.spec['at'], '%Y-%m-%dT%H:%M:%S%z')
 
     @property
     def count(self) -> int:
@@ -50,7 +50,12 @@ class ResourcePoolScaling(KopfObject):
     def is_active(self) -> bool:
         """ResourcePoolScaling is active if scheduled time is in the past and
         count is less than current count."""
-        return self.at_datetime <= datetime.now(timezone.utc) and self.count > self.current_count
+        return (
+            (
+                self.at_datetime is None or
+                self.at_datetime <= datetime.now(timezone.utc)
+            ) and self.count > self.current_count
+        )
 
     @property
     def current_count(self) -> int:
@@ -127,7 +132,7 @@ class ResourcePoolScaling(KopfObject):
         """Safely set status.
         Throws api exception with status 422 if resource state is out of sync."""
         state=(
-            "waiting" if datetime.now(timezone.utc) < self.at_datetime else
+            "waiting" if self.at_datetime is not None and datetime.now(timezone.utc) < self.at_datetime else
             "scaling" if self.count < self.current_count else
             "done"
         )
