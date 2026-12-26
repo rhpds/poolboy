@@ -547,13 +547,11 @@ class ResourceProvider(metaclass=TimerDecoratorMeta):
                     resource_claim = resource_claim,
                     resource_handle = resource_handle,
                     resource_name = linked_resource_provider.resource_name,
-                    parameter_values = {
-                        key: recursive_process_template_strings(value,
-                            variables = vars_,
-                            template_variables = {**self.vars, **resource_handle_vars},
-                        )
-                        for key, value in linked_resource_provider.parameter_values.items()
-                    },
+                    parameter_values = recursive_process_template_strings(
+                        linked_resource_provider.parameter_values,
+                        variables = vars_,
+                        template_variables = {**self.vars, **resource_handle_vars},
+                    ),
                 )
             )
 
