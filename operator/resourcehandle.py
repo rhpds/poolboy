@@ -436,10 +436,7 @@ class ResourceHandle(KopfObject):
             )
         ):
             resource_handle.__register()
-        logger.info(
-            f"Created ResourceHandle {resource_handle.name} for "
-            f"ResourceClaim {resource_claim.name} in {resource_claim.namespace}"
-        )
+        logger.info("Created %s for %s", resource_handle, resource_claim)
         return resource_handle
 
     @classmethod
@@ -523,7 +520,7 @@ class ResourceHandle(KopfObject):
             )
         ):
             resource_handle.__register()
-        logger.info("Created ResourceHandle %s for %s", resource_handle, resource_pool)
+        logger.info("Created %s for %s", resource_handle, resource_pool)
         return resource_handle
 
     @classmethod

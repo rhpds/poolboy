@@ -2,7 +2,6 @@ import asyncio
 
 from datetime import datetime, timezone
 from typing import TypeVar
-from uuid import UUID
 
 import kopf
 import pytimeparse
