@@ -106,10 +106,10 @@ jinja2env = jinja2.Environment(
     finalize = error_if_undefined,
     undefined = jinja2.ChainableUndefined,
 )
-jinja2env.filters['bool'] = lambda x: bool(str2bool(x)) if isinstance(x, str) else bool(x)
+jinja2env.filters['bool'] = lambda x: x if isinstance(x, jinja2.ChainableUndefined) else (bool(str2bool(x)) if isinstance(x, str) else bool(x))
 jinja2env.filters['json_query'] = lambda x, query: jmespath.search(query, x)
 jinja2env.filters['merge_list_of_dicts'] = lambda a: functools.reduce(lambda d1, d2: {**(d1 or {}), **(d2 or {})}, a) if a else {}
-jinja2env.filters['object'] = lambda x: json.dumps(x)
+jinja2env.filters['object'] = lambda x: x if isinstance(x, jinja2.ChainableUndefined) else json.dumps(x)
 jinja2env.filters['parse_time_interval'] = lambda x: timedelta(seconds=pytimeparse.parse(str(x)))
 jinja2env.filters['strgen'] = lambda x: StringGenerator(x).render()
 jinja2env.filters['to_datetime'] = lambda s, f='%Y-%m-%d %H:%M:%S': datetime.strptime(str(s), f)
@@ -144,6 +144,7 @@ jinja2env.filters['to_json'] = lambda x: json.dumps(x)
 #     user:
 #       name: alice
 type_filter_match_re = re.compile(r'^{{(?!.*{{).*\| *(bool|float|int|list|object) *}}$')
+default_omit_re = re.compile(r'^({{(?!.*{{).*)\| *default\( *omit *\) *}}$')
 
 def check_condition(condition, variables={}, template_variables={}):
     return jinja2process(
@@ -154,6 +155,7 @@ def check_condition(condition, variables={}, template_variables={}):
 
 def template_output_typing(template_out, template):
     '''Convert template output to corresponding type as determined by final filter.'''
+    # Strip out default(omit) to gracefully handle undefined errors in filters
     type_filter_match = type_filter_match_re.match(template)
     if type_filter_match:
         type_filter = type_filter_match.group(1)
@@ -195,6 +197,8 @@ def jinja2process(template, omit=None, variables={}, template_variables={}):
     variables['timezone'] = timezone
     variables['timestamp'] = TimeStamp()
     variables['__recursion_depth__'] = 0
+
+    template, default_omit = default_omit_re.subn(r'\1}}', template)
     j2template = j2template_get(template)
 
     class TemplateVariable(object):
@@ -279,7 +283,13 @@ def jinja2process(template, omit=None, variables={}, template_variables={}):
     for name, value in template_variables.items():
         variables[name] = TemplateVariable(value) if isinstance(value, str) else value
 
-    template_out = j2template.render(variables)
+
+    try:
+        template_out = j2template.render(variables)
+    except jinja2.exceptions.UndefinedError:
+        if default_omit == 1:
+            return omit
+        raise
     return template_output_typing(template_out, template)
 
 def recursive_process_template_strings(template, variables={}, template_variables={}):

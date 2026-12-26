@@ -674,5 +674,26 @@ class TestJsonPatch(unittest.TestCase):
             3,
         )
 
+    def test_50(self):
+        """Support trailing `default(omit)' to handle undefined variable errors
+        and still properly type output."""
+        template = {
+            "bool_defined": "{{ bool_defined | bool | default(omit) }}",
+            "bool_undefined": "{{ bool_undefined | bool | default(omit) }}",
+            "int_defined": "{{ int_defined | int | default(omit) }}",
+            "int_undefinedx": "{{ int_undefined | int | default(omit) }}",
+            "object_defined": "{{ object_defined | object | default(omit) }}",
+            "object_undefined": "{{ object_undefined | object | default(omit) }}",
+        }
+        variables = {
+            "bool_defined": True,
+            "int_defined": 1,
+            "object_defined": ["a"],
+        }
+        self.assertEqual(
+            recursive_process_template_strings(template, variables), variables
+        )
+
+
 if __name__ == '__main__':
     unittest.main()
